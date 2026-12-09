@@ -1,0 +1,63 @@
+# Automated review task (brake 2).
+# Trigger: a PR from an implementer branch (`claude/`) opens or gets new commits,
+#          or a human adds the `review` label to any PR.
+# Does: reads the diff cold against REVIEW.md and the linked issue, posts a review
+#       comment, and labels the PR `review:pass` or `review:fail`.
+# Triggers next: `review:fail` starts a rework run (rework.yml). A pass ends; a human merges.
+name: review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+  id-token: write
+
+jobs:
+  review:
+    if: (github.event.action != 'labeled' && startsWith(github.head_ref, 'claude/')) || github.event.label.name == 'review'
+    # Duplicate guard: a newer push supersedes a review still in progress.
+    concurrency:
+      group: review-pr-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      # Clear the previous verdict with the default token, which starts no workflows.
+      - name: Clear previous verdict
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          for label in review:pass review:fail; do
+            if gh pr view "$PR" --json labels --jq '.labels[].name' | grep -qx "$label"; then
+              gh pr edit "$PR" --remove-label "$label"
+            fi
+          done
+      # The verdict label is added from inside the run, with the Claude App token,
+      # because only App-made events start the next workflow.
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          allowed_bots: claude
+          prompt: |
+            You are the automated review run of this repo's software factory. Do not edit any file.
+            REPO: ${{ github.repository }}
+            PR: ${{ github.event.pull_request.number }}
+
+            1. Read REVIEW.md, the PR (`gh pr view`), its diff (`gh pr diff`), and the issue its body closes (`gh issue view`).
+            2. Judge the PR against every standard in REVIEW.md and every acceptance criterion in the issue.
+               Read the code; do not assume a criterion is met because the PR body says so.
+            3. Post exactly one comment with `gh pr comment ${{ github.event.pull_request.number }} --body "..."`:
+               - first line: <!-- factory:review -->
+               - second line: **Automated review: PASS** or **Automated review: FAIL**
+               - then a one-paragraph summary
+               - then, on a fail, a numbered list of findings, each naming the file and what must change
+            4. Run `gh pr edit ${{ github.event.pull_request.number }} --add-label review:pass` or `--add-label review:fail` to match.
+          claude_args: >-
+            --max-turns 15
+            --allowedTools "Read,Grep,Glob,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh issue view:*),Bash(gh pr comment:*),Bash(gh pr edit:*)"
