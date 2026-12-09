@@ -24,7 +24,7 @@ Rehearsal timings (ticket [#15](https://github.com/rajivkuriakose/software-facto
 | 0:18 | The PR's conversation | The **automated review** comment arrives: **brake 2**. It usually fails on [REVIEW.md](https://github.com/rajivkuriakose/software-factory-workshop/blob/main/REVIEW.md) standard 8 (README not updated), because the implementer was never told about it. The review knows a standard the implementer doesn't. |
 | 0:19 | Actions tab, then the PR | `review:fail` started a **rework** run. It fixes only what the review named and pushes. Labels: `rework:1`. Open [rework.yml](https://github.com/rajivkuriakose/software-factory-workshop/blob/main/.github/workflows/rework.yml): the cap at 2, then `needs-human`. |
 | 0:20 | The PR | Second review: PASS. The chain ends here, by design. |
-| 0:21 | Files changed, then Approve and Merge | **Brake 3, human review.** Read the diff, approve and merge live. The ticket closes itself. |
+| 0:21 | Files changed, then Ready for review, Approve, Squash and merge | **Brake 3, human review.** The implementer opens a *draft* PR, so first click **Ready for review**. Read the diff, approve and merge live. The ticket closes itself. Only a human can approve: `claude[bot]` authored the PR and has no merge tool. |
 | 0:25 | [factory-design.md](https://github.com/rajivkuriakose/software-factory-workshop/blob/main/docs/factory-design.md) | The skill's five questions for each task: trigger, what it does, what it triggers next, where a human re-enters, what stops duplicate runs. |
 | 0:32 | README, "Start slow" | Every trigger is an accelerator. The history adds them one at a time: checks, implementer, review, rework. Only a human starts the chain; every loop is capped. |
 | 0:35 | factory-design.md, "Verified behaviour" | What surprised us building it: the default token starts no workflows, the action revokes its token at the end, checkout's saved credentials, untrusted-PR restrictions. These are the details the design questions flush out. |
@@ -39,6 +39,7 @@ Rehearsal timings (ticket [#15](https://github.com/rajivkuriakose/software-facto
 | Review passes first time | Fine: show that the chain ends at a pass, then the [rehearsal's failing review](https://github.com/rajivkuriakose/software-factory-workshop/actions/runs/48331978149) and [rework](https://github.com/rajivkuriakose/software-factory-workshop/actions/runs/48332120382). |
 | A run is slow | Carry on with the next row and come back. |
 | The PR ends with `needs-human` | This is the cap working: say so, and show where a human takes over. |
+| Merge button is greyed out | The PR is still a draft (click **Ready for review**), or `ci` hasn't finished. |
 
 Fallback links, from the rehearsal on [#15](https://github.com/rajivkuriakose/software-factory-workshop/issues/15) → [#16](https://github.com/rajivkuriakose/software-factory-workshop/pull/16):
 
