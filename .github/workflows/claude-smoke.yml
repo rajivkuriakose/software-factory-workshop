@@ -1,0 +1,29 @@
+# Temporary: proves the Claude credential and App authentication work.
+name: claude-smoke
+
+on: workflow_dispatch
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  id-token: write
+  actions: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - id: claude
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: "Reply with the single word OK."
+          claude_args: "--max-turns 2"
+      - name: Report what the run produced
+        env:
+          APP_TOKEN: ${{ steps.claude.outputs.github_token }}
+        run: |
+          if [ -n "$APP_TOKEN" ]; then echo "app_token_present=true"; else echo "app_token_present=false"; fi
