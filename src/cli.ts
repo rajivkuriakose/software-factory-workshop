@@ -15,7 +15,7 @@ export function run(argv: string[], io: Io): number {
       case "add":
         return add(args.join(" "), io);
       case "list":
-        return list(io);
+        return list(args.includes("--all"), io);
       case "done":
         return done(args[0] ?? "", io);
       default:
@@ -40,8 +40,15 @@ function add(title: string, io: Io): number {
   return 0;
 }
 
-function list(io: Io): number {
-  for (const t of loadTodos(io.file)) io.out(format(t));
+function list(all: boolean, io: Io): number {
+  const todos = loadTodos(io.file);
+  if (todos.length === 0) {
+    io.out("No todos");
+    return 0;
+  }
+  for (const t of todos) if (all || !t.done) io.out(format(t));
+  const doneCount = todos.filter((t) => t.done).length;
+  io.out(`${todos.length - doneCount} open, ${doneCount} done`);
   return 0;
 }
 

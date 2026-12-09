@@ -24,7 +24,7 @@ function todo(...argv: string[]) {
 describe("add and list", () => {
   test("add prints the new id and list shows it open", () => {
     expect(todo("add", "milk")).toEqual({ code: 0, out: ["Added 1"], err: [] });
-    expect(todo("list").out).toEqual(["1. [ ] milk"]);
+    expect(todo("list").out).toEqual(["1. [ ] milk", "1 open, 0 done"]);
   });
 
   test("ids continue from the highest existing id", () => {
@@ -32,8 +32,8 @@ describe("add and list", () => {
     expect(todo("add", "eggs").out).toEqual(["Added 2"]);
   });
 
-  test("list with no store file prints nothing", () => {
-    expect(todo("list")).toEqual({ code: 0, out: [], err: [] });
+  test("list with no todos says so", () => {
+    expect(todo("list")).toEqual({ code: 0, out: ["No todos"], err: [] });
   });
 
   test.each(["", "   "])("add rejects blank title %j", (title) => {
@@ -48,7 +48,16 @@ describe("done", () => {
   test("marks a todo done", () => {
     todo("add", "milk");
     expect(todo("done", "1")).toEqual({ code: 0, out: ["Done 1"], err: [] });
-    expect(todo("list").out).toEqual(["1. [x] milk"]);
+    expect(todo("list").out).toEqual(["0 open, 1 done"]);
+    expect(todo("list", "--all").out).toEqual(["1. [x] milk", "0 open, 1 done"]);
+  });
+
+  test("list hides done todos unless --all, and summarises both", () => {
+    todo("add", "milk");
+    todo("add", "eggs");
+    todo("done", "1");
+    expect(todo("list").out).toEqual(["2. [ ] eggs", "1 open, 1 done"]);
+    expect(todo("list", "--all").out).toEqual(["1. [x] milk", "2. [ ] eggs", "1 open, 1 done"]);
   });
 
   test.each(["99", "abc"])("rejects unknown id %s and leaves the store alone", (id) => {
