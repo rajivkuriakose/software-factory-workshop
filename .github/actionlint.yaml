@@ -1,0 +1,6 @@
+# actionlint ships its own list of claude-code-action's inputs, and that list
+# lags the action. restrict_untrusted_prs is defined in the action's action.yml at v1.
+paths:
+  .github/workflows/rework.yml:
+    ignore:
+      - 'input "restrict_untrusted_prs" is not defined in action "anthropics/claude-code-action@v1"'
