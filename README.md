@@ -78,12 +78,13 @@ The todo CLI (`npm run todo -- <command>`, store path from `TODO_FILE`):
 5. Protect `main`: require the `ci` check and one approving review.
 6. File a ticket with the form, add `ready-for-agent`, and watch the Actions tab.
 
+An issue's text goes straight into an agent that can push code, so the implementer only takes tickets written by owners, members and collaborators. See [Trust](docs/factory-design.md#trust).
+
 ### Ask your org admin
 
 In a GitHub organization, an admin usually has to:
 
 - install the Claude GitHub App for your repo, or allow members to request it
-- allow GitHub Actions to create and approve pull requests (organization Settings → Actions → General)
 - allow repository secrets, or provide `CLAUDE_CODE_OAUTH_TOKEN` / `ANTHROPIC_API_KEY` as an organization secret
 - confirm whether members may use their own Claude subscription token, or whether the org provides an API key
 
