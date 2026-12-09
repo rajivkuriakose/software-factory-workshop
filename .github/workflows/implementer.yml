@@ -1,0 +1,55 @@
+# Implementer task.
+# Trigger: a human adds the `ready-for-agent` label to an issue.
+# Does: builds the ticket test-first until `npm run check` passes, opens a draft PR.
+# Triggers next: the PR starts automated checks (ci.yml) and automated review (review.yml).
+name: implementer
+
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  id-token: write
+  actions: read
+
+jobs:
+  implement:
+    # Duplicate guard: skip when another run already holds this ticket.
+    if: github.event.label.name == 'ready-for-agent' && !contains(github.event.issue.labels.*.name, 'agent-working')
+    concurrency:
+      group: implementer-issue-${{ github.event.issue.number }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - id: claude
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            You are the implementer run of this repo's software factory.
+            REPO: ${{ github.repository }}
+            ISSUE: ${{ github.event.issue.number }}
+
+            1. Run `gh issue edit ${{ github.event.issue.number }} --add-label agent-working`.
+            2. Read the issue with `gh issue view ${{ github.event.issue.number }}`, and read CLAUDE.md.
+            3. If the ticket is too unclear to build, comment on the issue saying exactly what is missing,
+               run `gh issue edit ${{ github.event.issue.number }} --add-label needs-human`, and stop.
+            4. Create a branch `claude/issue-${{ github.event.issue.number }}-<short-slug>`.
+            5. Build the ticket test-first: write a failing test, watch it fail, make it pass.
+               Repeat until every acceptance criterion is covered and `npm run check` passes.
+            6. Commit, push the branch, and open a draft PR with `gh pr create --draft`.
+               Its body must contain the line `Closes #${{ github.event.issue.number }}`
+               and a short list of what you tested.
+          claude_args: >-
+            --max-turns 40
+            --allowedTools "Edit,Write,Read,Grep,Glob,Bash(npm run check),Bash(npm test:*),Bash(npm run test:*),Bash(git:*),Bash(gh issue view:*),Bash(gh issue edit:*),Bash(gh issue comment:*),Bash(gh pr create:*)"
