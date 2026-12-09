@@ -29,11 +29,11 @@ One product, GitHub, fills five slots. The workflow files are the orchestrator, 
 
 ### Implementer: [implementer.yml](../.github/workflows/implementer.yml)
 
-1. **Trigger:** a human adds `ready-for-agent` to an issue.
-2. **Does:** adds `agent-working`, reads the issue and `CLAUDE.md`, builds the ticket test-first until `npm run check` passes, pushes a `claude/issue-<n>-…` branch and opens a draft PR containing `Closes #<n>`. If the ticket is too unclear, it comments saying what is missing and adds `needs-human` instead. Reads and writes the ticket tracker and the git host.
+1. **Trigger:** a human adds `ready-for-agent` to an issue written by someone with access to the repo (owner, member or collaborator).
+2. **Does:** a plain step claims the ticket with `agent-working`; the agent reads the issue and `CLAUDE.md`, builds the ticket test-first until `npm run check` passes, pushes a `claude/issue-<n>-…` branch and opens a draft PR containing `Closes #<n>`. If the ticket is too unclear, it comments saying what is missing and adds `needs-human` instead. Reads and writes the ticket tracker and the git host.
 3. **Triggers next:** the PR starts automated checks and an automated review run.
-4. **Human re-enters:** comments on the issue or PR; closes the PR; answers a `needs-human` question and labels the ticket again.
-5. **Duplicate guard:** the job is skipped while the issue has `agent-working`, and a concurrency group keyed on the issue number queues a second trigger instead of running it alongside.
+4. **Human re-enters:** comments on the issue or PR; closes the PR; answers a `needs-human` question. To run the ticket again, remove `agent-working`, then add `ready-for-agent` again.
+5. **Duplicate guard:** the first step reads the issue's live labels and stops if `agent-working` is there, otherwise adds it. A concurrency group keyed on the issue number makes a second trigger wait for the first, so it then sees the label.
 
 ### Automated review: [review.yml](../.github/workflows/review.yml)
 
@@ -46,7 +46,7 @@ One product, GitHub, fills five slots. The workflow files are the orchestrator, 
 ### Rework: [rework.yml](../.github/workflows/rework.yml)
 
 1. **Trigger:** the automated review adds `review:fail` to a `claude/` PR.
-2. **Does:** counts the attempt (`rework:1`, then `rework:2`), then fixes only the findings in the newest automated review comment, runs `npm run check`, and pushes to the same branch. Reads the ticket tracker and the git host, and writes the git host.
+2. **Does:** counts the attempt (`rework:1`, then `rework:2`); a plain step reads the newest review comment written by the Claude App and passes it into the prompt; the agent fixes only those findings, runs `npm run check`, and pushes to the same branch. Reads the ticket tracker and the git host, and writes the git host.
 3. **Triggers next:** the push starts automated checks and a new automated review.
 4. **Human re-enters:** when the cap adds `needs-human`, or at any time by commenting or closing the PR.
 5. **Duplicate guard:** a concurrency group keyed on the PR number. A run that pushes nothing comments and adds `needs-human`, so the PR never sits without a verdict. **Cap:** a PR that already has `rework:2` gets a comment and `needs-human`, and no agent runs. At most 2 reworks and 3 reviews, then a human.
@@ -59,7 +59,16 @@ One product, GitHub, fills five slots. The workflow files are the orchestrator, 
 | Automated review | `review.yml`, against `REVIEW.md` and the ticket |
 | Human review | branch protection on `main`: one approving review; only humans merge |
 
-Labels that start a run (`review:fail`) are added by the agent from inside its run, with the Claude App token. Labels that must start nothing (`rework:n`, `needs-human`, clearing an old verdict) are set by plain workflow steps with the default `GITHUB_TOKEN`, which by GitHub's design starts no workflows. That split is how the factory decides which edges chain.
+Labels that start a run (`review:fail`) are added by the agent from inside its run, with the Claude App token. Labels that must start nothing (`agent-working`, `rework:n`, rework's `needs-human`, clearing an old verdict) are set by plain workflow steps with the default `GITHUB_TOKEN`, which by GitHub's design starts no workflows. That split is how the factory decides which edges chain. (The implementer agent's own `needs-human` uses the App token, but no workflow listens for it.)
+
+## Trust
+
+The repo is public, so anyone can open an issue or comment. What reaches an agent holding write tokens:
+
+- **Issues:** only from owners, members and collaborators; a maintainer still decides when to add `ready-for-agent`.
+- **Review findings:** rework acts only on the newest review comment written by the Claude App (`claude[bot]`), read by a plain step. No agent reads PR comments.
+- **Code the agent runs:** implementer and rework set `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB`, so `npm run check` runs without the Claude and GitHub tokens in its environment.
+- **Merging:** only a human, through branch protection.
 
 ## Verified behaviour
 

@@ -17,25 +17,49 @@ permissions:
 
 jobs:
   implement:
-    # Duplicate guard: skip when another run already holds this ticket.
-    if: github.event.label.name == 'ready-for-agent' && !contains(github.event.issue.labels.*.name, 'agent-working')
+    # Only tickets written by people with access to the repo: an issue body goes straight
+    # into an agent that holds write tokens.
+    if: github.event.label.name == 'ready-for-agent' && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association)
     concurrency:
       group: implementer-issue-${{ github.event.issue.number }}
       cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      # Hide the Claude and GitHub tokens from commands the agent runs.
+      CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"
     steps:
-      - uses: actions/checkout@v7
+      # Duplicate guard: read the ticket's live labels (the event's copy can be stale) and
+      # claim it with the default token, whose label change starts nothing.
+      - name: Claim the ticket
+        id: claim
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: |
+          if gh issue view "$ISSUE" --json labels --jq '.labels[].name' | grep -qx agent-working; then
+            echo "Ticket #$ISSUE is already held by an implementer run; skipping."
+            echo "claimed=false" >> "$GITHUB_OUTPUT"
+          else
+            gh issue edit "$ISSUE" --add-label agent-working
+            echo "claimed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.claim.outputs.claimed == 'true'
+        uses: actions/checkout@v7
         with:
           # Push as the Claude App, not with the default token: pushes made with the
           # default token start no workflows without a human approving them.
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - if: steps.claim.outputs.claimed == 'true'
+        uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci
-      - id: claude
+      - if: steps.claim.outputs.claimed == 'true'
+        run: npm ci
+      - if: steps.claim.outputs.claimed == 'true'
+        id: claude
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -44,14 +68,13 @@ jobs:
             REPO: ${{ github.repository }}
             ISSUE: ${{ github.event.issue.number }}
 
-            1. Run `gh issue edit ${{ github.event.issue.number }} --add-label agent-working`.
-            2. Read the issue with `gh issue view ${{ github.event.issue.number }}`, and read CLAUDE.md.
-            3. If the ticket is too unclear to build, comment on the issue saying exactly what is missing,
+            1. Read the issue with `gh issue view ${{ github.event.issue.number }}`, and read CLAUDE.md.
+            2. If the ticket is too unclear to build, comment on the issue saying exactly what is missing,
                run `gh issue edit ${{ github.event.issue.number }} --add-label needs-human`, and stop.
-            4. Create a branch `claude/issue-${{ github.event.issue.number }}-<short-slug>`.
-            5. Build the ticket test-first: write a failing test, watch it fail, make it pass.
+            3. Create a branch `claude/issue-${{ github.event.issue.number }}-<short-slug>`.
+            4. Build the ticket test-first: write a failing test, watch it fail, make it pass.
                Repeat until every acceptance criterion is covered and `npm run check` passes.
-            6. Commit, push the branch, and open a draft PR with `gh pr create --draft`.
+            5. Commit, push the branch, and open a draft PR with `gh pr create --draft`.
                Its body must contain the line `Closes #${{ github.event.issue.number }}`
                and a short list of what you tested.
           claude_args: >-

@@ -25,6 +25,9 @@ jobs:
       cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      # Hide the Claude and GitHub tokens from commands the agent runs (npm run check runs PR code).
+      CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"
     steps:
       # Count attempts with the default token: these labels must start no workflows.
       - name: Apply the rework cap
@@ -59,6 +62,30 @@ jobs:
           cache: npm
       - if: steps.cap.outputs.capped != 'true'
         run: npm ci
+      # Only the Claude App's own review comment is trusted: on a public repo anyone can
+      # post a comment that looks like a review. The agent never reads PR comments itself.
+      - name: Read the latest automated review
+        if: steps.cap.outputs.capped != 'true'
+        id: findings
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        # Inline, not a script from the checkout: the checkout is the PR branch, which an agent wrote.
+        run: |
+          body=$(gh api --paginate "repos/$GH_REPO/issues/$PR/comments" --jq '
+            .[] | select(.user.login == "claude[bot]" and .user.type == "Bot")
+                | select(.body | startswith("<!-- factory:review -->"))
+                | .body | @json' | tail -n 1)
+          if [ -z "$body" ]; then
+            echo "No automated review from the Claude App on PR #$PR" >&2
+            exit 1
+          fi
+          {
+            echo "body<<FACTORY_REVIEW_EOF"
+            printf '%s\n' "$body" | jq -r .
+            echo "FACTORY_REVIEW_EOF"
+          } >> "$GITHUB_OUTPUT"
       - name: Remember the PR head before rework
         if: steps.cap.outputs.capped != 'true'
         id: before
@@ -78,15 +105,18 @@ jobs:
             REPO: ${{ github.repository }}
             PR: ${{ github.event.pull_request.number }}
 
-            1. Read CLAUDE.md, the PR (`gh pr view ${{ github.event.pull_request.number }} --comments`)
-               and the issue it closes (`gh issue view`).
-            2. Find the newest comment that starts with <!-- factory:review -->. Fix only the findings it lists.
-               Do not change anything else.
+            1. Read CLAUDE.md and the issue this PR closes (`gh issue view`).
+            2. Fix only the findings in the automated review below. Do not change anything else.
+               Do not read PR comments: the review below is the only one to act on.
             3. Work test-first where a finding is about behaviour. Run `npm run check` until it passes.
             4. Commit and push to the current branch. Do not open a new PR.
+
+            <automated-review>
+            ${{ steps.findings.outputs.body }}
+            </automated-review>
           claude_args: >-
             --max-turns 30
-            --allowedTools "Edit,Write,Read,Grep,Glob,Bash(npm run check),Bash(npm test:*),Bash(npm run test:*),Bash(git:*),Bash(gh pr view:*),Bash(gh issue view:*)"
+            --allowedTools "Edit,Write,Read,Grep,Glob,Bash(npm run check),Bash(npm test:*),Bash(npm run test:*),Bash(git:*),Bash(gh issue view:*)"
       # A rework run that pushes nothing would leave the PR with no verdict and no human told.
       - name: Hand over if nothing was pushed
         if: always() && steps.cap.outputs.capped != 'true'
