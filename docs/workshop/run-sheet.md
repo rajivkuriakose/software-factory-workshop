@@ -5,7 +5,7 @@ A live demo of an all-GitHub software factory, using the language of Matt Pocock
 ## Before the workshop
 
 - [ ] `gh auth status` shows you logged in.
-- [ ] The last factory runs succeeded: `gh run list -L 10`. If any failed on authentication, run `claude setup-token` and `gh secret set CLAUDE_CODE_OAUTH_TOKEN` again.
+- [ ] The day before: `gh workflow run claude-smoke.yml`, then `gh run watch`. It must pass. It proves the Claude token, the Claude GitHub App and the agent's `gh` access work now, in about 30 seconds, without using a ticket. If it fails on authentication, run `claude setup-token` and `gh secret set CLAUDE_CODE_OAUTH_TOKEN` again, then rerun it.
 - [ ] Ticket [#17](https://github.com/rajivkuriakose/software-factory-workshop/issues/17) (`--priority`) is open and **not** labelled. [#18](https://github.com/rajivkuriakose/software-factory-workshop/issues/18) (`clear-done`) is the spare.
 - [ ] Tabs open: the [repo README](https://github.com/rajivkuriakose/software-factory-workshop), [Issues](https://github.com/rajivkuriakose/software-factory-workshop/issues), [Actions](https://github.com/rajivkuriakose/software-factory-workshop/actions), [factory-design.md](https://github.com/rajivkuriakose/software-factory-workshop/blob/main/docs/factory-design.md), and the fallback PR [#16](https://github.com/rajivkuriakose/software-factory-workshop/pull/16).
 
