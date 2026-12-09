@@ -74,3 +74,17 @@ test("unknown command lists the valid ones", () => {
   expect(result.code).toBe(1);
   expect(result.err.join("\n")).toContain("add, list, done");
 });
+
+describe("count", () => {
+  test("prints open and done totals", () => {
+    todo("add", "milk");
+    todo("add", "eggs");
+    todo("add", "bread");
+    todo("done", "2");
+    expect(todo("count")).toEqual({ code: 0, out: ["2 open, 1 done"], err: [] });
+  });
+
+  test("with no store file prints zeros", () => {
+    expect(todo("count")).toEqual({ code: 0, out: ["0 open, 0 done"], err: [] });
+  });
+});

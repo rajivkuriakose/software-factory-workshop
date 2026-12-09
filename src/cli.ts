@@ -6,7 +6,7 @@ export type Io = {
   err: (s: string) => void;
 };
 
-const COMMANDS = "add, list, done";
+const COMMANDS = "add, list, done, count";
 
 export function run(argv: string[], io: Io): number {
   const [command, ...args] = argv;
@@ -18,6 +18,8 @@ export function run(argv: string[], io: Io): number {
         return list(io);
       case "done":
         return done(args[0] ?? "", io);
+      case "count":
+        return count(io);
       default:
         io.err(`Unknown command "${command ?? ""}". Use one of: ${COMMANDS}`);
         return 1;
@@ -42,6 +44,13 @@ function add(title: string, io: Io): number {
 
 function list(io: Io): number {
   for (const t of loadTodos(io.file)) io.out(format(t));
+  return 0;
+}
+
+function count(io: Io): number {
+  const todos = loadTodos(io.file);
+  const doneCount = todos.filter((t) => t.done).length;
+  io.out(`${todos.length - doneCount} open, ${doneCount} done`);
   return 0;
 }
 
