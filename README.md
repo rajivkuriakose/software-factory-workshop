@@ -91,5 +91,6 @@ In a GitHub organization, an admin usually has to:
 
 ## Workshop material
 
+- [Team overview](https://claude.ai/artifact/1KxREq1eo9enwaunX5N9DL): what we built, what surprised us, and the demo sequence, for the team to read before or after
 - [docs/workshop/run-sheet.md](docs/workshop/run-sheet.md): the live demo script
 - [docs/workshop/design-your-own.md](docs/workshop/design-your-own.md): a worksheet for designing your own factory
