@@ -49,6 +49,9 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: ${{ github.head_ref }}
+          # Push as the Claude App, not with the default token: pushes made with the
+          # default token start no workflows without a human approving them.
+          persist-credentials: false
       - if: steps.cap.outputs.capped != 'true'
         uses: actions/setup-node@v7
         with:
