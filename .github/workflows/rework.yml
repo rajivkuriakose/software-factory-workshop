@@ -18,7 +18,8 @@ permissions:
 
 jobs:
   rework:
-    if: github.event.label.name == 'review:fail' && startsWith(github.head_ref, 'claude/')
+    # Only implementer PRs from this repo, never forks.
+    if: github.event.label.name == 'review:fail' && startsWith(github.head_ref, 'claude/') && github.event.pull_request.head.repo.full_name == github.repository
     concurrency:
       group: rework-pr-${{ github.event.pull_request.number }}
       cancel-in-progress: false
@@ -55,11 +56,20 @@ jobs:
           cache: npm
       - if: steps.cap.outputs.capped != 'true'
         run: npm ci
+      - name: Remember the PR head before rework
+        if: steps.cap.outputs.capped != 'true'
+        id: before
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - if: steps.cap.outputs.capped != 'true'
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           allowed_bots: claude
+          # The PR author is claude[bot], which the action can't confirm has write access,
+          # so by default it denies `npm run check`. The branch is this repo's own
+          # implementer branch (forks are excluded above), so running its code adds no
+          # exposure the implementer run doesn't already have.
+          restrict_untrusted_prs: "false"
           prompt: |
             You are the rework run of this repo's software factory.
             REPO: ${{ github.repository }}
@@ -74,3 +84,17 @@ jobs:
           claude_args: >-
             --max-turns 30
             --allowedTools "Edit,Write,Read,Grep,Glob,Bash(npm run check),Bash(npm test:*),Bash(npm run test:*),Bash(git:*),Bash(gh pr view:*),Bash(gh issue view:*)"
+      # A rework run that pushes nothing would leave the PR with no verdict and no human told.
+      - name: Hand over if nothing was pushed
+        if: always() && steps.cap.outputs.capped != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          BEFORE: ${{ steps.before.outputs.sha }}
+        run: |
+          after=$(gh pr view "$PR" --json headRefOid --jq .headRefOid)
+          if [ "$after" = "$BEFORE" ]; then
+            gh pr comment "$PR" --body "The rework run pushed no changes. The factory stops here; a human takes over."
+            gh pr edit "$PR" --add-label needs-human
+          fi

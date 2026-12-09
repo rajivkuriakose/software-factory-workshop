@@ -49,7 +49,7 @@ One product, GitHub, fills five slots. The workflow files are the orchestrator, 
 2. **Does:** counts the attempt (`rework:1`, then `rework:2`), then fixes only the findings in the newest automated review comment, runs `npm run check`, and pushes to the same branch. Reads the ticket tracker and the git host, and writes the git host.
 3. **Triggers next:** the push starts automated checks and a new automated review.
 4. **Human re-enters:** when the cap adds `needs-human`, or at any time by commenting or closing the PR.
-5. **Duplicate guard:** a concurrency group keyed on the PR number. **Cap:** a PR that already has `rework:2` gets a comment and `needs-human`, and no agent runs. At most 2 reworks and 3 reviews, then a human.
+5. **Duplicate guard:** a concurrency group keyed on the PR number. A run that pushes nothing comments and adds `needs-human`, so the PR never sits without a verdict. **Cap:** a PR that already has `rework:2` gets a comment and `needs-human`, and no agent runs. At most 2 reworks and 3 reviews, then a human.
 
 ## Brakes
 
@@ -71,3 +71,4 @@ Facts checked on real runs in this repo, not taken from docs alone.
 - `allowed_bots: claude` matches the `claude[bot]` actor: the action drops the `[bot]` suffix before comparing.
 - The action revokes its App token in its own final step, so a later workflow step cannot use `steps.<id>.outputs.github_token`. Any label meant to start the next run is therefore added by the agent inside the run. Labels that must start nothing are set by plain steps with the default token.
 - The PR from an implementer run is authored by `claude[bot]`, and its pushes and labels start `pull_request` workflows (checked on PR #5).
+- On a PR whose author the action can't confirm has write access (including `claude[bot]`), the action denies commands that run code from the checkout, such as `npm run check`, and the run still reports success. Rework sets `restrict_untrusted_prs: "false"` and only runs on `claude/` branches from this repo, never forks (found when rework run on PR #12 pushed nothing).
