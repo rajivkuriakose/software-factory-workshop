@@ -61,6 +61,24 @@ describe("done", () => {
   });
 });
 
+describe("remove", () => {
+  test("deletes the todo and keeps other ids", () => {
+    todo("add", "milk");
+    todo("add", "eggs");
+    expect(todo("remove", "1")).toEqual({ code: 0, out: ["Removed 1"], err: [] });
+    expect(todo("list").out).toEqual(["2. [ ] eggs"]);
+  });
+
+  test.each(["99", "abc", ""])("rejects unknown id %j and leaves the store alone", (id) => {
+    todo("add", "milk");
+    const before = readFileSync(file, "utf8");
+    const result = todo("remove", id);
+    expect(result.code).toBe(1);
+    expect(result.err.join("\n")).toContain(`No todo with id ${id}`);
+    expect(readFileSync(file, "utf8")).toBe(before);
+  });
+});
+
 test("corrupt store fails naming the file and is not overwritten", () => {
   writeFileSync(file, "{not json");
   const result = todo("list");
@@ -72,5 +90,5 @@ test("corrupt store fails naming the file and is not overwritten", () => {
 test("unknown command lists the valid ones", () => {
   const result = todo("foo");
   expect(result.code).toBe(1);
-  expect(result.err.join("\n")).toContain("add, list, done");
+  expect(result.err.join("\n")).toContain("add, list, done, remove");
 });
