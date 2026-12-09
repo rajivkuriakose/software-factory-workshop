@@ -61,6 +61,25 @@ describe("done", () => {
   });
 });
 
+describe("undo", () => {
+  test("reopens a done todo", () => {
+    todo("add", "milk");
+    todo("done", "1");
+    expect(todo("undo", "1")).toEqual({ code: 0, out: ["Reopened 1"], err: [] });
+    expect(todo("list").out).toEqual(["1. [ ] milk"]);
+  });
+
+  test.each(["99", "abc"])("rejects unknown id %s and leaves the store alone", (id) => {
+    todo("add", "milk");
+    todo("done", "1");
+    const before = readFileSync(file, "utf8");
+    const result = todo("undo", id);
+    expect(result.code).toBe(1);
+    expect(result.err.join("\n")).toContain(id);
+    expect(readFileSync(file, "utf8")).toBe(before);
+  });
+});
+
 test("corrupt store fails naming the file and is not overwritten", () => {
   writeFileSync(file, "{not json");
   const result = todo("list");
