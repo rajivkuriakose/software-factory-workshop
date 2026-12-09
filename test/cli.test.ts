@@ -93,3 +93,44 @@ test("unknown command lists the valid ones", () => {
   expect(result.code).toBe(1);
   expect(result.err.join("\n")).toContain("add, list, done");
 });
+
+describe("priority", () => {
+  test("high priority is stored and listed with a ! after the checkbox", () => {
+    expect(todo("add", "--priority", "high", "pay", "rent").code).toBe(0);
+    expect(todo("list").out).toEqual(["1. [ ]! pay rent"]);
+    expect(JSON.parse(readFileSync(file, "utf8"))[0].priority).toBe("high");
+  });
+
+  test("add without --priority stores low and lists unchanged", () => {
+    todo("add", "milk");
+    expect(JSON.parse(readFileSync(file, "utf8"))[0].priority).toBe("low");
+    expect(todo("list").out).toEqual(["1. [ ] milk"]);
+  });
+
+  test("explicit low is stored", () => {
+    todo("add", "--priority", "low", "milk");
+    expect(JSON.parse(readFileSync(file, "utf8"))[0].priority).toBe("low");
+    expect(todo("list").out).toEqual(["1. [ ] milk"]);
+  });
+
+  test("done high priority keeps the !", () => {
+    todo("add", "--priority", "high", "rent");
+    todo("done", "1");
+    expect(todo("list").out).toEqual(["1. [x]! rent"]);
+  });
+
+  test.each(["urgent", ""])("invalid priority %j exits 1 and stores nothing", (p) => {
+    const result = todo("add", "--priority", p, "rent");
+    expect(result.code).toBe(1);
+    expect(result.out).toEqual([]);
+    expect(result.err).toEqual([expect.stringContaining("high, low")]);
+    expect(existsSync(file)).toBe(false);
+  });
+
+  test("missing priority value exits 1 and stores nothing", () => {
+    const result = todo("add", "--priority");
+    expect(result.code).toBe(1);
+    expect(result.err[0]).toContain("high, low");
+    expect(existsSync(file)).toBe(false);
+  });
+});

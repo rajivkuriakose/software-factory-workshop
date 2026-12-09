@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
-export type Todo = { id: number; title: string; done: boolean };
+export type Priority = "high" | "low";
+export type Todo = { id: number; title: string; done: boolean; priority?: Priority };
 
 export function loadTodos(file: string): Todo[] {
   if (!existsSync(file)) return [];
