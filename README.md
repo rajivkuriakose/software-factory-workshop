@@ -63,7 +63,7 @@ The todo CLI (`npm run todo -- <command>`, store path from `TODO_FILE`):
 
 | Command | Does |
 | --- | --- |
-| `add [--priority high|low] <title>` | adds a todo (priority defaults to `low`) and prints its id |
+| `add [--priority <high or low>] <title>` | adds a todo (priority defaults to `low`) and prints its id |
 | `list` | prints every todo; high priority ones show `!` after the checkbox |
 | `done <id>` | marks a todo done |
 | `undo <id>` | reopens a done todo |
