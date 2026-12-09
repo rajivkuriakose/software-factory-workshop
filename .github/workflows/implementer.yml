@@ -25,9 +25,6 @@ jobs:
       cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      # Hide the Claude and GitHub tokens from commands the agent runs.
-      CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"
     steps:
       # Duplicate guard: read the ticket's live labels (the event's copy can be stale) and
       # claim it with the default token, whose label change starts nothing.

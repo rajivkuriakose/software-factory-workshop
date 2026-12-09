@@ -67,7 +67,7 @@ The repo is public, so anyone can open an issue or comment. What reaches an agen
 
 - **Issues:** only from owners, members and collaborators; a maintainer still decides when to add `ready-for-agent`.
 - **Review findings:** rework acts only on the newest review comment written by the Claude App (`claude[bot]`), read by a plain step. No agent reads PR comments.
-- **Code the agent runs:** implementer and rework set `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB`, so `npm run check` runs without the Claude and GitHub tokens in its environment.
+- **Code the agent runs:** `npm run check` runs with the tokens in its environment. The action's `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` would hide them, but it also hides them from the `gh` and `git push` commands these agents need (an implementer run with it set stopped after reading the ticket). That is why the two items above matter.
 - **Merging:** only a human, through branch protection.
 
 ## Verified behaviour
