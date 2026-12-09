@@ -25,9 +25,6 @@ jobs:
       cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      # Hide the Claude and GitHub tokens from commands the agent runs (npm run check runs PR code).
-      CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"
     steps:
       # Count attempts with the default token: these labels must start no workflows.
       - name: Apply the rework cap

@@ -34,7 +34,7 @@ Rehearsal timings (ticket [#15](https://github.com/rajivkuriakose/software-facto
 
 | Symptom | Do |
 | --- | --- |
-| No implementer run within a minute | Check the Actions tab for a skipped run. The label must be exactly `ready-for-agent`; if the ticket already has `agent-working`, remove it and add `ready-for-agent` again. Otherwise show the [rehearsal implementer run](https://github.com/rajivkuriakose/software-factory-workshop/actions/runs/48331913417). |
+| No implementer run within a minute | Check the Actions tab for a skipped run. The label must be exactly `ready-for-agent`; if the ticket already has `agent-working`, remove it and add `ready-for-agent` again. Otherwise show the [rehearsal implementer run](https://github.com/rajivkuriakose/software-factory-workshop/actions/runs/48331800918). |
 | A run fails on authentication | The token expired: show the fallback links below, and renew the secret after the workshop. |
 | Review passes first time | Fine: show that the chain ends at a pass, then the [rehearsal's failing review](https://github.com/rajivkuriakose/software-factory-workshop/actions/runs/48331978149) and [rework](https://github.com/rajivkuriakose/software-factory-workshop/actions/runs/48332120382). |
 | A run is slow | Carry on with the next row and come back. |
@@ -42,7 +42,7 @@ Rehearsal timings (ticket [#15](https://github.com/rajivkuriakose/software-facto
 
 Fallback links, from the rehearsal on [#15](https://github.com/rajivkuriakose/software-factory-workshop/issues/15) → [#16](https://github.com/rajivkuriakose/software-factory-workshop/pull/16):
 
-- [implementer run](https://github.com/rajivkuriakose/software-factory-workshop/actions/runs/48331913417)
+- [implementer run](https://github.com/rajivkuriakose/software-factory-workshop/actions/runs/48331800918)
 - [automated review: FAIL](https://github.com/rajivkuriakose/software-factory-workshop/actions/runs/48331978149)
 - [rework run](https://github.com/rajivkuriakose/software-factory-workshop/actions/runs/48332120382)
 - [automated review: PASS](https://github.com/rajivkuriakose/software-factory-workshop/actions/runs/48332301357)
