@@ -1,4 +1,4 @@
-import { loadTodos, saveTodos, type Todo } from "./store.js";
+import { loadTodos, saveTodos, type Priority, type Todo } from "./store.js";
 
 export type Io = {
   file: string;
@@ -13,7 +13,7 @@ export function run(argv: string[], io: Io): number {
   try {
     switch (command) {
       case "add":
-        return add(args.join(" "), io);
+        return add(args, io);
       case "list":
         return list(io);
       case "done":
@@ -30,14 +30,28 @@ export function run(argv: string[], io: Io): number {
   }
 }
 
-function add(title: string, io: Io): number {
+const PRIORITIES: Priority[] = ["high", "low"];
+
+function add(args: string[], io: Io): number {
+  let priority: Priority = "low";
+  const words = [...args];
+  if (words[0] === "--priority") {
+    const value = words[1] ?? "";
+    if (!PRIORITIES.includes(value as Priority)) {
+      io.err(`Invalid priority "${value}". Use one of: ${PRIORITIES.join(", ")}`);
+      return 1;
+    }
+    priority = value as Priority;
+    words.splice(0, 2);
+  }
+  const title = words.join(" ");
   if (title.trim() === "") {
     io.err("A todo needs a title");
     return 1;
   }
   const todos = loadTodos(io.file);
   const id = Math.max(0, ...todos.map((t) => t.id)) + 1;
-  saveTodos(io.file, [...todos, { id, title: title.trim(), done: false }]);
+  saveTodos(io.file, [...todos, { id, title: title.trim(), done: false, priority }]);
   io.out(`Added ${id}`);
   return 0;
 }
@@ -74,5 +88,5 @@ function undo(idText: string, io: Io): number {
 }
 
 function format(t: Todo): string {
-  return `${t.id}. [${t.done ? "x" : " "}] ${t.title}`;
+  return `${t.id}. [${t.done ? "x" : " "}]${t.priority === "high" ? "!" : ""} ${t.title}`;
 }
