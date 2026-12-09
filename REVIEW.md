@@ -9,3 +9,4 @@ The automated review holds every PR to these. A PR fails if it breaks any of the
 5. Nothing changes beyond what the ticket asks for, and its "Out of scope" section is respected.
 6. Nothing under `.github/` changes.
 7. `npm run check` passes.
+8. User-facing changes update the Commands section of README.md.
