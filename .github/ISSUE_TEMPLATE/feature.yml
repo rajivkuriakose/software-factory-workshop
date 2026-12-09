@@ -1,0 +1,26 @@
+name: Feature ticket
+description: A change small enough for one implementer run
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What should change
+      description: The behaviour you want, from the user's point of view.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: A checklist the automated review will hold the PR to.
+      value: |
+        - [ ] 
+    validations:
+      required: true
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Out of scope
+      description: What the implementer must not change.
+    validations:
+      required: true
