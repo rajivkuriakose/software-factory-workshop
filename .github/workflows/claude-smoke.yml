@@ -1,0 +1,41 @@
+# Pre-flight check for humans, not a factory task: proves, right now, that the Claude
+# token works, the Claude GitHub App is installed, and an agent's own `gh` commands are
+# authenticated. Run it the day before a demo: gh workflow run claude-smoke.yml
+name: claude-smoke
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+  issues: read
+  id-token: write
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: claude
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            Run `gh issue view 4 --repo ${{ github.repository }} --json title --jq .title` and return its output as `title`.
+            If the command fails, return the error message as `title`.
+          claude_args: >-
+            --max-turns 3
+            --allowedTools "Bash(gh issue view:*)"
+            --json-schema '{"type":"object","properties":{"title":{"type":"string"}},"required":["title"]}'
+      - name: Check the agent read the ticket tracker
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          AGENT_TITLE: ${{ fromJSON(steps.claude.outputs.structured_output || '{}').title }}
+        run: |
+          expected=$(gh issue view 4 --json title --jq .title)
+          echo "expected: $expected"
+          echo "agent:    $AGENT_TITLE"
+          [ "$AGENT_TITLE" = "$expected" ]
