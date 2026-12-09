@@ -1,0 +1,76 @@
+# Rework task.
+# Trigger: the automated review labels an implementer PR `review:fail`.
+# Does: fixes only what the latest automated review named, and pushes to the same branch.
+# Triggers next: the push starts automated checks and a new automated review.
+# Cap: after 2 reworks the PR is labelled `needs-human` and the factory stops.
+name: rework
+
+on:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  id-token: write
+  actions: read
+
+jobs:
+  rework:
+    if: github.event.label.name == 'review:fail' && startsWith(github.head_ref, 'claude/')
+    concurrency:
+      group: rework-pr-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # Count attempts with the default token: these labels must start no workflows.
+      - name: Apply the rework cap
+        id: cap
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          HAS_REWORK_1: ${{ contains(github.event.pull_request.labels.*.name, 'rework:1') }}
+          HAS_REWORK_2: ${{ contains(github.event.pull_request.labels.*.name, 'rework:2') }}
+        run: |
+          if [ "$HAS_REWORK_2" = "true" ]; then
+            gh pr comment "$PR" --body "The automated review failed after 2 reworks. The factory stops here; a human takes over."
+            gh pr edit "$PR" --add-label needs-human --remove-label review:fail
+            echo "capped=true" >> "$GITHUB_OUTPUT"
+          elif [ "$HAS_REWORK_1" = "true" ]; then
+            gh pr edit "$PR" --add-label rework:2 --remove-label review:fail
+          else
+            gh pr edit "$PR" --add-label rework:1 --remove-label review:fail
+          fi
+      - if: steps.cap.outputs.capped != 'true'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.head_ref }}
+      - if: steps.cap.outputs.capped != 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - if: steps.cap.outputs.capped != 'true'
+        run: npm ci
+      - if: steps.cap.outputs.capped != 'true'
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          allowed_bots: claude
+          prompt: |
+            You are the rework run of this repo's software factory.
+            REPO: ${{ github.repository }}
+            PR: ${{ github.event.pull_request.number }}
+
+            1. Read CLAUDE.md, the PR (`gh pr view ${{ github.event.pull_request.number }} --comments`)
+               and the issue it closes (`gh issue view`).
+            2. Find the newest comment that starts with <!-- factory:review -->. Fix only the findings it lists.
+               Do not change anything else.
+            3. Work test-first where a finding is about behaviour. Run `npm run check` until it passes.
+            4. Commit and push to the current branch. Do not open a new PR.
+          claude_args: >-
+            --max-turns 30
+            --allowedTools "Edit,Write,Read,Grep,Glob,Bash(npm run check),Bash(npm test:*),Bash(npm run test:*),Bash(git:*),Bash(gh pr view:*),Bash(gh issue view:*)"
