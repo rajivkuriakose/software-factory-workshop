@@ -66,6 +66,7 @@ The todo CLI (`npm run todo -- <command>`, store path from `TODO_FILE`):
 | `add <title>` | adds a todo and prints its id |
 | `list` | prints every todo |
 | `done <id>` | marks a todo done |
+| `edit <id> <title>` | replaces a todo's title |
 
 `npm run check` runs typecheck, lint and tests. CI, every agent and every human use it.
 
